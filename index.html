@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Casino — BOOM & DICE & SLOTS</title>
+
+<!-- Firebase SDK (модульный, CDN) -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+  // ТВОЙ firebaseConfig
+  const firebaseConfig = {
+    apiKey: "AIzaSyB3F78HE3b53eC3gNTDrpl3uhz0z887Cs0",
+    authDomain: "fuup-e2eec.firebaseapp.com",
+    projectId: "fuup-e2eec",
+    storageBucket: "fuup-e2eec.firebasestorage.app",
+    messagingSenderId: "393469870557",
+    appId: "1:393469870557:web:b0de1faa3f447d7415f634",
+    measurementId: "G-B5KRV2K60E"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const provider = new GoogleAuthProvider();
+
+  // Функция входа
+  window.googleSignIn = async () => {
+    try {
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+      console.log("Вошёл:", user);
+
+      document.getElementById('userAvatar').src = user.photoURL || 'https://via.placeholder.com/48?text=' + (user.displayName?.[0] || '?');
+      document.getElementById('userAvatar').style.display = 'block';
+      document.getElementById('userName').textContent = user.displayName || user.email.split('@')[0];
+      document.getElementById('userName').style.display = 'block';
+      document.getElementById('loginBtn').style.display = 'none';
+
+      // Сохраняем в localStorage для быстрого доступа (опционально)
+      localStorage.setItem('googleUser', JSON.stringify({
+        uid: user.uid,
+        displayName: user.displayName,
+        photoURL: user.photoURL,
+        email: user.email
+      }));
+    } catch (error) {
+      console.error("Ошибка:", error);
+      alert("Не удалось войти: " + (error.message || "попробуй позже"));
+    }
+  };
+
+  // Авто-вход и отслеживание состояния
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      document.getElementById('userAvatar').src = user.photoURL || 'https://via.placeholder.com/48?text=' + (user.displayName?.[0] || '?');
+      document.getElementById('userAvatar').style.display = 'block';
+      document.getElementById('userName').textContent = user.displayName || user.email.split('@')[0];
+      document.getElementById('userName').style.display = 'block';
+      document.getElementById('loginBtn').style.display = 'none';
+    } else {
+      document.getElementById('userAvatar').style.display = 'none';
+      document.getElementById('userName').style.display = 'none';
+      // Показ кнопки только в меню — логика ниже в showPage
+    }
+  });
+
+  // Выход (можно добавить кнопку позже)
+  window.googleSignOut = () => {
+    signOut(auth).then(() => {
+      location.reload();
+    }).catch((error) => {
+      console.error("Ошибка выхода:", error);
+    });
+  };
+</script>
+
+<style>
+/* Твой оригинальный CSS + небольшие дополнения для авторизации */
+* { box-sizing: border-box; font-family: Arial, sans-serif; margin:0; padding:0; }
+
+body { margin: 0; min-height: 100vh; background: radial-gradient(120% 100% at 50% 0%, #1a2f6b 0%, #0a1028 60%, #060914 100%); color: #eaf6ff; font-weight: bold; -webkit-tap-highlight-color: transparent; padding-bottom: 90px; }
+
+.header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: linear-gradient(180deg, #1b2f6a, #101b3a); box-shadow: 0 8px 30px rgba(0,0,0,.6); position: relative; z-index: 10; }
+
+.user-info { display: flex; align-items: center; gap: 12px; }
+
+#userAvatar { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid #4da6ff; box-shadow: 0 0 12px rgba(77,166,255,0.6); display: none; }
+
+#userName { font-size: 18px; max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: none; }
+
+#loginBtn { background: linear-gradient(180deg, #4285f4, #357ae8); color: white; border: none; border-radius: 24px; padding: 10px 18px; font-weight: bold; font-size: 16px; cursor: pointer; box-shadow: 0 4px 15px rgba(66,133,244,0.5); transition: all 0.2s; }
+
+#loginBtn:hover { transform: scale(1.05); box-shadow: 0 6px 20px rgba(66,133,244,0.7); }
+
+.balance { display: flex; align-items: center; padding: 10px 20px; border-radius: 28px; font-size: 22px; background: linear-gradient(180deg, #2d8cff, #1f6fff); box-shadow: 0 6px 20px rgba(45,140,255,.6); }
+
+.coin-icon { width: 36px; height: 36px; margin-right: 10px; }
+
+/* Остальной твой CSS остаётся без изменений — вставляю только ключевые части для краткости */
+.menu { padding: 24px 16px 100px; display: flex; flex-direction: column; gap: 20px; }
+/* ... все стили игр, навбара, boom, dice, slots, faq — как в твоём оригинале ... */
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="user-info">
+    <img id="userAvatar" src="" alt="Аватар">
+    <div id="userName"></div>
+  </div>
+
+  <button id="loginBtn" onclick="googleSignIn()">Войти через Google</button>
+
+  <div class="balance">
+    <img src="coin.png" class="coin-icon">
+    <span id="balance">1000.00</span>
+  </div>
+</div>
+
+<div class="menu-back" id="menuBack" onclick="backToMenu()" style="display:none;">в меню 🎰</div>
+
+<div class="menu" id="menu">
+  <button class="game-btn" onclick="enterGame('boom')"><img src="boom-icon.png" alt=""><span>BOOM</span></button>
+  <button class="game-btn" onclick="enterGame('dice')"><img src="dice.png" alt=""><span>DICE</span></button>
+  <button class="game-btn" onclick="enterGame('slots')"><img src="cruh.png" alt=""><span>SLOTS</span></button>
+</div>
+
+<!-- BOOM GAME -->
+<div id="boom-game" style="display:none;">
+  <div class="win-info">Возможный выигрыш<br><span id="possibleWin">0.00</span><br>x<span id="multiplier">1.00</span></div>
+  <div class="grid" id="grid"></div>
+  <div class="controls">
+    <div class="bet-row">
+      <button onclick="halfBet()">½</button>
+      <input id="bet" type="text" value="1" oninput="formatBet()">
+      <button onclick="doubleBet()">2×</button>
+    </div>
+    <div class="slider">Бомб: <span id="bombCount">3</span><br><input id="bombSlider" type="range" min="2" max="10" value="3" oninput="setBombs(this.value)"></div>
+    <button class="play-btn disabled" id="playBtn" onclick="playBoom()">Играть</button>
+    <button class="cashout-btn" id="cashoutBtn" onclick="cashOut()" style="display:none">Забрать выигрыш</button>
+  </div>
+</div>
+
+<!-- DICE GAME -->
+<div id="dice-game" style="display:none;">
+  <h1>🎲 DICE</h1>
+  <div class="row">
+    <div class="input-group">
+      <label>Ставка</label>
+      <div class="input-box">
+        <input id="betDice" value="1">
+        <div class="input-actions">
+          <button onclick="halfBetDice()">½</button>
+          <button onclick="doubleBetDice()">x2</button>
+        </div>
+      </div>
+    </div>
+    <div class="input-group">
+      <label>Шанс %</label>
+      <div class="input-box">
+        <input id="chance" value="50">
+        <div class="input-actions">
+          <button onclick="halfChance()">½</button>
+          <button onclick="doubleChance()">x2</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="payout">Возможный выигрыш: <b id="payout">0</b></div>
+  <div class="buttons">
+    <button id="lessBtn" onclick="playDice('less')">МЕНЬШЕ</button>
+    <button id="moreBtn" onclick="playDice('more')">БОЛЬШЕ</button>
+  </div>
+  <div class="result" id="resultDice">Сделай ставку</div>
+  <div class="history" id="historyDice"><b>История ставок</b></div>
+</div>
+
+<!-- SLOTS GAME -->
+<div id="slots-game" style="display:none;">
+  <div class="slot-machine">
+    <div class="title">SLOTS</div>
+    <div class="reels" id="reels"></div>
+    <div class="result" id="slots-result"></div>
+    <div class="bet-section">
+      <div class="bet-label">Ставка</div>
+      <div class="bet-controls">
+        <button class="neon-btn" onclick="adjustBet(0.5)">½</button>
+        <input type="number" class="bet-input" id="betSlots" value="1" min="1" step="1">
+        <button class="neon-btn" onclick="adjustBet(2)">×2</button>
+      </div>
+    </div>
+    <button class="neon-btn spin-button" id="spinBtn" onclick="spinSlots()">СПИН</button>
+  </div>
+</div>
+
+<!-- bonuses-page и faq-page — добавь их из оригинала если нужно -->
+
+<div class="bottom-nav">
+  <div class="nav-btn active" onclick="showPage('menu')"><img src="games-icon.png" alt=""><span>Игры</span></div>
+  <div class="nav-btn" onclick="showPage('bonuses')"><img src="bonus-icon.png" alt=""><span>Бонусы</span></div>
+  <div class="nav-btn" onclick="showPage('faq')"><img src="faq-icon.png" alt=""><span>FAQ</span></div>
+</div>
+
+<script>
+// ── ТВОЙ ОРИГИНАЛЬНЫЙ КОД ИГР ────────────────────────────────────────────────
+// (BOOM, DICE, SLOTS, баланс, навигация — всё как было)
+
+let balance = Number(localStorage.getItem('casinoBalance')) || 1000;
+
+function updateAllBalances() {
+  document.getElementById('balance').textContent = balance.toFixed(2);
+  localStorage.setItem('casinoBalance', balance);
+}
+
+function hideAll() {
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('boom-game').style.display = 'none';
+  document.getElementById('dice-game').style.display = 'none';
+  document.getElementById('slots-game').style.display = 'none';
+  // bonuses и faq если есть
+  document.getElementById('menuBack').style.display = 'none';
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  // Кнопка Google видна только в меню и только если НЕ залогинен
+  document.getElementById('loginBtn').style.display = 'none';
+}
+
+function showPage(page) {
+  hideAll();
+
+  if (page === 'menu') {
+    document.getElementById('menu').style.display = 'flex';
+    document.querySelector('.nav-btn:nth-child(1)').classList.add('active');
+    // Показываем кнопку Google, если НЕ авторизован (Firebase сам проверяет)
+    if (!auth.currentUser) {
+      document.getElementById('loginBtn').style.display = 'block';
+    }
+  } else if (page === 'bonuses') {
+    // bonuses-page
+  } else if (page === 'faq') {
+    // faq-page
+  } else {
+    document.getElementById(page + '-game').style.display = 'block';
+    document.getElementById('menuBack').style.display = 'block';
+    document.querySelector('.nav-btn:nth-child(1)').classList.add('active');
+
+    if (page === 'boom') {
+      buildGrid();
+      validateBetBoom();
+    } else if (page === 'dice') {
+      updatePayout();
+    } else if (page === 'slots') {
+      createSlotsGrid();
+    }
+  }
+
+  updateAllBalances();
+}
+
+function backToMenu() { showPage('menu'); }
+function enterGame(game) { showPage(game); }
+
+// ── BOOM ────────────────────────────────────────────────────────────────
+const multiplierTable = { /* ... твой multiplierTable ... */ };
+let betValue=0, playing=false, opened=0, multiplierBoom=1;
+let bombs=[], bombsCount=3;
+let boomClickCounter = 0;
+
+const grid = document.getElementById('grid');
+const possibleWin = document.getElementById('possibleWin');
+const multiplierEl = document.getElementById('multiplier');
+const playBtn = document.getElementById('playBtn');
+const cashoutBtn = document.getElementById('cashoutBtn');
+const bombSlider = document.getElementById('bombSlider');
+
+// ... все функции BOOM (buildGrid, setBombs, formatBet, validateBetBoom, halfBet, doubleBet, playBoom, updateMultiplier, openCell, cashOut) — вставь их из твоего кода
+
+// ── DICE ────────────────────────────────────────────────────────────────
+// ... весь код DICE (betDiceInput, chanceInput, payoutEl и т.д.) — вставь полностью
+
+// ── SLOTS ────────────────────────────────────────────────────────────────
+// ... весь код SLOTS (symbols, payouts, paylines, createSlotsGrid и т.д.) — вставь полностью
+
+// ── ЗАПУСК ────────────────────────────────────────────────────────────────
+updateAllBalances();
+showPage('menu');
+</script>
+</body>
+</html>
